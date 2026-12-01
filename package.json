@@ -5,7 +5,7 @@
   "description": "A GOV.UK transactional service, built to the GDS way — one-thing-per-page, server-rendered, progressive enhancement, WCAG 2.1 AA.",
   "type": "module",
   "engines": {
-    "node": ">=20.11"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",

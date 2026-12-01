@@ -1,5 +1,7 @@
 # ringing
 
+[![CI](https://github.com/raby/ringing/actions/workflows/ci.yml/badge.svg)](https://github.com/raby/ringing/actions/workflows/ci.yml)
+
 **A GOV.UK transactional service, built the GDS way.** A small "apply for a licence" journey,
 rendered on the server with the [GOV.UK Design System](https://design-system.service.gov.uk/): one
 question per page, a check-your-answers step, and a confirmation with a reference. It works with

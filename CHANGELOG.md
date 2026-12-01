@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- Node 22 or later (`engines`), tested on Node 22 and 24: Node 20 reached end of life in April 2026.
+
+### Fixed
+- Neutral icons in the page head: no GOV.UK Crown in the browser tab or on a phone's home screen.
+
 ## [0.1.0] - 2026-10-12
 
 First release: a complete GOV.UK transactional service ("apply for a bird ringing licence") built to

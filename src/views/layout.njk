@@ -115,7 +115,7 @@
 {% block bodyEnd %}
   {% if sessionTimeout %}
     {#
-      The GOV.UK timeout warning. A closed <dialog> is not rendered, so without JavaScript nothing
+      The session timeout warning (HMRC's pattern). A closed <dialog> is not rendered, so without JavaScript nothing
       shows and the session simply expires; with it, timeout-warning.js opens the dialog as a modal
       (focus moves in and is held there; Escape means "continue"), counts down, and either keeps the
       session alive or moves on to the deleted-answers page.

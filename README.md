@@ -64,7 +64,8 @@ The point of the service is the GDS craft, not the code volume. In particular:
   check-answers (or confirmation) with an unfinished application bounces back to the first gap.
 - **A session timeout that warns first.** Answers are kept for 20 minutes without a request (a rolling
   cookie, so the clock restarts on every page), and the start page says so up front. Shortly before
-  the limit, the GOV.UK timeout warning opens: a native modal `<dialog>` with a countdown, "Continue
+  the limit, a timeout warning opens (the GOV.UK Design System has only a backlog item for this, so
+  it follows [HMRC's service timeout pattern](https://design.tax.service.gov.uk/hmrc-design-patterns/service-timeout/)): a native modal `<dialog>` with a countdown, "Continue
   application" (a keep-alive request; Escape does the same) and "Delete your answers". Screen readers
   hear the time left when it opens and at a few checkpoints, not every second. It is progressive
   enhancement too: without JavaScript the closed dialog never shows and the server expires the

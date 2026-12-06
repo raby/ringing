@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [0.2.0] - 2026-12-06
 
 ### Added
-- **Session timeout warning**, the GOV.UK pattern: answers are kept for 20 minutes without a request
+- **Session timeout warning**, following HMRC's service timeout pattern (GOV.UK has only a backlog item): answers are kept for 20 minutes without a request
   (the session cookie is now rolling), the start page says so, and a modal warning opens 2 minutes
   before the limit with a countdown, "Continue application" (Escape does the same) and "Delete your
   answers". Screen readers hear the time left when it opens and at a few checkpoints. Without

@@ -1,6 +1,7 @@
 // Session timeout settings, in one place: the server's idle limit (the session cookie's rolling
-// Max-Age) and how long before it the browser warns. The defaults follow common GOV.UK practice:
-// answers are kept for 20 minutes of inactivity, with a warning 2 minutes before they are deleted.
+// expiry) and how long before it the browser warns. Answers are kept for 20 minutes of inactivity,
+// with a warning 2 minutes before they are deleted: HMRC's service timeout pattern asks for at
+// least 2 minutes' warning (GOV.UK's own Design System has only a backlog item for this).
 // WCAG 2.2.1 (Timing Adjustable) asks for a warning and at least 20 seconds to extend; the warning
 // dialog gives 2 minutes, and extending is one button.
 

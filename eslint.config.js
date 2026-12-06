@@ -24,4 +24,20 @@ export default tseslint.config(
   },
   // Plain-JS config files (this one, playwright.config is TS) have no type info.
   { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
+  // The one script served to the browser: plain JS, browser globals.
+  {
+    files: ['src/public/**/*.js'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        location: 'readonly',
+        fetch: 'readonly',
+        HTMLDialogElement: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+      },
+    },
+  },
 )

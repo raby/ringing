@@ -1,0 +1,44 @@
+{% extends "layout.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+
+{% block backLink %}{{ govukBackLink({ text: "Back", href: "/" }) }}{% endblock %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl">Cookies</h1>
+
+    <p class="govuk-body">
+      Cookies are small files saved on your phone, tablet or computer when you visit a website.
+    </p>
+    <p class="govuk-body">
+      This service uses one cookie, and only once you start an application. It is essential, so it
+      does not need your consent, and there are no analytics, advertising or tracking cookies.
+    </p>
+
+    <h2 class="govuk-heading-l">Essential cookies</h2>
+    <p class="govuk-body">
+      Essential cookies keep your information secure while you use the service. This one remembers
+      your answers as you move from page to page.
+    </p>
+
+    {{ govukTable({
+      caption: "Essential cookie we use",
+      captionClasses: "govuk-table__caption--m",
+      firstCellIsHeader: true,
+      head: [{ text: "Name" }, { text: "Purpose" }, { text: "Expires" }],
+      rows: [[
+        { text: cookieName },
+        { text: "Remembers your answers as you go through the application" },
+        { text: "After " + idleLimit + " of inactivity" }
+      ]]
+    }) }}
+
+    <p class="govuk-body">
+      If you do nothing for {{ idleLimit }}, the cookie expires and your answers are deleted. If
+      JavaScript is on, you are warned shortly before and can choose to continue.
+    </p>
+  </div>
+</div>
+{% endblock %}

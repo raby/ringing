@@ -24,8 +24,8 @@ npm start          # http://localhost:3000
 ```
 
 ```sh
-npm test           # unit tests (Vitest): the journey model and validators
-npm run test:e2e   # end-to-end (Playwright): the journey with JS on and off, plus axe on every page
+npm test           # unit tests (Vitest): the journey model, validators, session and cookies
+npm run test:e2e   # end-to-end (Playwright): the journey and the timeout warning, JS on and off, plus axe
 npm run lint       # type-aware ESLint
 npm run typecheck  # tsc --noEmit
 ```
@@ -62,6 +62,18 @@ The point of the service is the GDS craft, not the code volume. In particular:
 - **Check-your-answers done properly.** "Change" links carry the user back to a question and then
   *return them to check-answers* rather than restarting the linear flow; jumping ahead to
   check-answers (or confirmation) with an unfinished application bounces back to the first gap.
+- **A session timeout that warns first.** Answers are kept for 20 minutes without a request (a rolling
+  cookie, so the clock restarts on every page), and the start page says so up front. Shortly before
+  the limit, the GOV.UK timeout warning opens: a native modal `<dialog>` with a countdown, "Continue
+  application" (a keep-alive request; Escape does the same) and "Delete your answers". Screen readers
+  hear the time left when it opens and at a few checkpoints, not every second. It is progressive
+  enhancement too: without JavaScript the closed dialog never shows and the server expires the
+  session on its own. A countdown that runs out in one tab while another tab kept the session going
+  returns to the journey with the answers intact. `SESSION_IDLE_SECONDS` and
+  `SESSION_WARNING_SECONDS` change the limits.
+- **A cookies page.** The service sets one cookie, `ringing_session`, and only once there is an
+  answer to keep. It is essential, so there is no consent banner, but a GOV.UK service still lists it:
+  name, purpose and expiry, linked from the footer.
 - **Server-side validation only.** `novalidate` turns off the browser's HTML5 validation so the
   server is the single gate; the validators ([`src/validation.ts`](src/validation.ts)) are pure and
   carry both the inline message and the error-summary focus target.
@@ -70,10 +82,13 @@ The point of the service is the GDS craft, not the code volume. In particular:
 
 - **Unit** (Vitest): every validator branch and every journey helper.
 - **End-to-end** (Playwright): the happy path, the change round-trip, the resume guard, a missing
-  answer (error summary takes focus), and the full journey with JavaScript disabled.
+  answer (error summary takes focus), and the full journey with JavaScript disabled. The timeout
+  warning runs against a second server with the limits cut to seconds, so the tests watch the real
+  cookie expiry and countdown: the warning opens with focus inside, Continue and Escape keep the
+  answers, doing nothing deletes them, and without JavaScript the session still expires.
 - **Automated accessibility** (axe, via Playwright): every page (start, each question, the error
-  state, check-answers, confirmation, the accessibility statement and the 404), asserted against WCAG
-  2.1 A and AA.
+  state, check-answers, confirmation, the accessibility statement, cookies, the deleted-answers page,
+  the open timeout warning and the 404), asserted against WCAG 2.1 A and AA.
 
 One axe rule is filtered, precisely and on purpose: GOV.UK Frontend's conditional reveal adds
 `aria-expanded` to the controlling radio, which axe flags as `aria-allowed-attr` because the ARIA spec
@@ -109,9 +124,11 @@ src/
   validation.ts   pure validators: the cleaned value + errors (message + focus target)
   routes.ts       GET render / POST validate-redirect for each step; the change + resume logic
   app.ts          Nunjucks + GOV.UK Frontend wiring, static assets, sessions (the composition root)
+  timeout.ts      the idle limit and warning, from the environment
+  public/timeout-warning.js   the warning dialog's countdown and keep-alive (the only browser script)
   views/*.njk     one template per page, extending the GOV.UK page template
 test/             unit tests (Vitest)
-e2e/              Playwright: journey.spec.ts (incl. no-JS), accessibility.spec.ts (axe)
+e2e/              Playwright: journey.spec.ts (incl. no-JS), timeout.spec.ts, accessibility.spec.ts (axe)
 ```
 
 ## Licence

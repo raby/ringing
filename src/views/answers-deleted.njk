@@ -1,0 +1,18 @@
+{% extends "layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ title }}</h1>
+
+    {% if timedOut %}
+      <p class="govuk-body">You did not do anything for {{ idleLimit }}, so we deleted your answers.</p>
+    {% else %}
+      <p class="govuk-body">We have deleted the answers you gave.</p>
+    {% endif %}
+
+    {{ govukButton({ text: "Start again", href: "/applicant-name" }) }}
+  </div>
+</div>
+{% endblock %}

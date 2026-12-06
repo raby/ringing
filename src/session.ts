@@ -5,6 +5,9 @@
 import 'express-session'
 import type { ApplicationDraft, SubmittedApplication } from './journey.js'
 
+/** The session cookie's name, as the cookies page lists it. */
+export const SESSION_COOKIE = 'ringing_session'
+
 declare module 'express-session' {
   interface SessionData {
     application?: ApplicationDraft

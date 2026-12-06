@@ -46,6 +46,8 @@ const standalonePages = [
   '/reserve',
   '/start-date',
   '/accessibility',
+  '/cookies',
+  '/answers-deleted',
   '/this-page-does-not-exist', // the 404 page
 ]
 

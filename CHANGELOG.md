@@ -3,9 +3,24 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-06
+
+### Added
+- **Session timeout warning**, the GOV.UK pattern: answers are kept for 20 minutes without a request
+  (the session cookie is now rolling), the start page says so, and a modal warning opens 2 minutes
+  before the limit with a countdown, "Continue application" (Escape does the same) and "Delete your
+  answers". Screen readers hear the time left when it opens and at a few checkpoints. Without
+  JavaScript nothing shows and the server expires the session on its own. A deleted-answers page
+  explains what happened and offers to start again; a countdown that runs out in one tab while
+  another kept the session alive returns to the journey instead. `SESSION_IDLE_SECONDS` and
+  `SESSION_WARNING_SECONDS` override the limits.
+- **Cookies page**, linked from the footer: the one essential cookie, its purpose and its expiry.
+- End-to-end tests for the timeout warning against a second server with the limits cut to seconds,
+  and axe on the new pages and the open warning.
 
 ### Changed
+- The session cookie is named `ringing_session` (was express-session's default, `connect.sid`) and
+  expires after 20 minutes of inactivity instead of an hour after the last change to the answers.
 - Node 22 or later (`engines`), tested on Node 22 and 24: Node 20 reached end of life in April 2026.
 
 ### Fixed
@@ -36,4 +51,5 @@ Nunjucks, in TypeScript.
   for the journey (JS on and off), the change round-trip and the resume guard; and axe (WCAG 2.1 AA)
   on every page. Type-aware ESLint and `tsc` strict typechecking gate CI across Node 20 and 22.
 
+[0.2.0]: https://github.com/raby/ringing/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/raby/ringing/releases/tag/v0.1.0

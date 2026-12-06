@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- **Save and come back later**: a secondary "Save and come back later" button (the GOV.UK Design
+  System's wording) on every question. It saves the answers so far, plus this page's answer if valid
+  (saving never blocks on an error), asks for one of three security questions and an answer, and gives a
+  return link valid for 28 days. Following MoJ Forms' "save for later", returning needs the link and the
+  answer, so a shared device or inbox does not expose an application. The answer is kept only as a
+  salted scrypt hash and compared in constant time, records are keyed by a hash of the token, five wrong
+  answers stop the link, and the right one restores the answers in a fresh session and uses the link up.
+  A real service would email the link; this demonstration shows it and says so. Works without
+  JavaScript. The static walkthrough leaves the button out.
+- Tests: unit tests for the store (hashing, normalised answers, expiry, lock-out, single use, tokens not
+  stored) and the HTTP flow; Playwright end to end with JavaScript on and off; axe on the four new pages.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
@@ -51,5 +66,6 @@ Nunjucks, in TypeScript.
   for the journey (JS on and off), the change round-trip and the resume guard; and axe (WCAG 2.1 AA)
   on every page. Type-aware ESLint and `tsc` strict typechecking gate CI across Node 20 and 22.
 
+[0.3.0]: https://github.com/raby/ringing/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/raby/ringing/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/raby/ringing/releases/tag/v0.1.0

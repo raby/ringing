@@ -75,6 +75,16 @@ The point of the service is the GDS craft, not the code volume. In particular:
 - **A cookies page.** The service sets one cookie, `ringing_session`, and only once there is an
   answer to keep. It is essential, so there is no consent banner, but a GOV.UK service still lists it:
   name, purpose and expiry, linked from the footer.
+- **Save and come back later.** Every question has the GOV.UK Design System's secondary "Save and
+  come back later" button. It keeps the answers so far (and this page's answer if it is valid; saving
+  never blocks on an error), then asks for a security question and answer and gives a return link that
+  works for 28 days. Following MoJ Forms' "save for later", a link alone is not enough: whoever has the
+  link (or the inbox it went to) also needs the answer, so a shared device does not expose an
+  application. The answer is stored only as a salted scrypt hash and compared in constant time; records
+  are keyed by a hash of the link's token; five wrong answers stop the link; the right answer restores
+  the answers in a fresh session (so a session id from before is worthless) and uses the link up. A real
+  service emails the link; this demonstration cannot, so it shows the link and says so. All plain forms:
+  it works without JavaScript. ([`src/saved.ts`](src/saved.ts))
 - **Server-side validation only.** `novalidate` turns off the browser's HTML5 validation so the
   server is the single gate; the validators ([`src/validation.ts`](src/validation.ts)) are pure and
   carry both the inline message and the error-summary focus target.
@@ -86,10 +96,14 @@ The point of the service is the GDS craft, not the code volume. In particular:
   answer (error summary takes focus), and the full journey with JavaScript disabled. The timeout
   warning runs against a second server with the limits cut to seconds, so the tests watch the real
   cookie expiry and countdown: the warning opens with focus inside, Continue and Escape keep the
-  answers, doing nothing deletes them, and without JavaScript the session still expires.
+  answers, doing nothing deletes them, and without JavaScript the session still expires. Save and
+  come back later runs end to end with JavaScript on and off: save mid-journey, return in a fresh
+  browser, get the answer wrong (the error says how many tries are left), get it right and carry on at
+  the next unanswered question, then find the link used up.
 - **Automated accessibility** (axe, via Playwright): every page (start, each question, the error
   state, check-answers, confirmation, the accessibility statement, cookies, the deleted-answers page,
-  the open timeout warning and the 404), asserted against WCAG 2.1 A and AA.
+  the open timeout warning, the save, saved, return and link-does-not-work pages, and the 404), asserted
+  against WCAG 2.1 A and AA.
 
 One axe rule is filtered, precisely and on purpose: GOV.UK Frontend's conditional reveal adds
 `aria-expanded` to the controlling radio, which axe flags as `aria-allowed-attr` because the ARIA spec
@@ -126,10 +140,12 @@ src/
   routes.ts       GET render / POST validate-redirect for each step; the change + resume logic
   app.ts          Nunjucks + GOV.UK Frontend wiring, static assets, sessions (the composition root)
   timeout.ts      the idle limit and warning, from the environment
+  saved.ts        save and come back later: return links, hashed security answers, expiry, lock-out
   public/timeout-warning.js   the warning dialog's countdown and keep-alive (the only browser script)
   views/*.njk     one template per page, extending the GOV.UK page template
 test/             unit tests (Vitest)
-e2e/              Playwright: journey.spec.ts (incl. no-JS), timeout.spec.ts, accessibility.spec.ts (axe)
+e2e/              Playwright: journey.spec.ts (incl. no-JS), timeout.spec.ts, save-and-return.spec.ts,
+                  accessibility.spec.ts (axe)
 ```
 
 ## Licence

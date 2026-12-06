@@ -1,0 +1,26 @@
+{% extends "layout.njk" %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {{ govukPanel({ titleText: title }) }}
+
+    <h2 class="govuk-heading-m">How to come back</h2>
+    <p class="govuk-body">Use this link to come back to your application:</p>
+    <p class="govuk-body govuk-!-font-weight-bold app-return-link">
+      <a class="govuk-link" href="{{ returnUrl }}">{{ returnUrl }}</a>
+    </p>
+    <p class="govuk-body">
+      The link works until {{ expires }}. You will need the answer to the security question you chose.
+    </p>
+
+    {{ govukInsetText({
+      text: "A real service would email this link to you, so it was only in your inbox. This demonstration cannot send email, so it shows the link here: copy it somewhere safe."
+    }) }}
+
+    <p class="govuk-body">Your answers have been cleared from this browser.</p>
+  </div>
+</div>
+{% endblock %}

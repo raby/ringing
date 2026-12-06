@@ -8,7 +8,7 @@
 //   - the resume guard — jumping straight to check-answers (or confirmation) with an unfinished
 //     application bounces you back to the first unanswered question.
 
-import type { Express, Request, Response } from 'express'
+import type { Express, NextFunction, Request, Response } from 'express'
 import {
   CHECK_ANSWERS_PATH,
   OTHER_SPECIES,
@@ -25,6 +25,8 @@ import {
   speciesLabel,
 } from './journey.js'
 import { generateReference } from './reference.js'
+import { SESSION_COOKIE } from './session.js'
+import type { TimeoutSettings } from './timeout.js'
 import {
   type FieldError,
   validateName,
@@ -72,7 +74,24 @@ function destinationAfter(stepId: string, returnTo: string): string {
   return returnTo === 'check-answers' ? CHECK_ANSWERS_PATH : nextPath(stepId)
 }
 
-export function registerRoutes(app: Express): void {
+export interface RouteOptions {
+  readonly timeout: TimeoutSettings
+  readonly timeoutWarning: boolean
+}
+
+export function registerRoutes(app: Express, options: RouteOptions): void {
+  const { timeout, timeoutWarning } = options
+
+  // The timeout warning belongs only where there are answers to lose: an application in progress.
+  // The layout renders the (closed) dialog and its script from this; without JavaScript the dialog
+  // never opens and the session simply expires.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (timeoutWarning && req.session.application) {
+      res.locals.sessionTimeout = { idleSeconds: timeout.idleSeconds, warningSeconds: timeout.warningSeconds }
+    }
+    next()
+  })
+
   app.get('/', (_req, res) => {
     res.render('start', {})
   })
@@ -261,6 +280,43 @@ export function registerRoutes(app: Express): void {
       return
     }
     res.render('confirmation', { title: 'Application submitted', reference: submission.reference })
+  })
+
+  // The warning dialog's "Continue application" button. Any request extends the session (the cookie
+  // is rolling), so this only has to reach the server; 410 tells the page the answers are already
+  // gone, and it moves on to the deleted page.
+  app.post('/keep-alive', (req, res) => {
+    res.sendStatus(req.session.application ? 204 : 410)
+  })
+
+  // Where the answers end: "Delete your answers" in the warning dialog (the user chose to), or the
+  // countdown reaching zero (?reason=timeout). A countdown in one tab can run out while the user is
+  // still active in another, so a timeout with a live application is not a timeout: back to the
+  // journey, answers intact.
+  app.get('/answers-deleted', (req, res, next) => {
+    const timedOut = readString(req.query, 'reason') === 'timeout'
+    const draft = req.session.application
+    if (timedOut && draft) {
+      res.redirect(303, firstIncompletePath(draft))
+      return
+    }
+    req.session.destroy((err) => {
+      if (err) {
+        next(err)
+        return
+      }
+      res.clearCookie(SESSION_COOKIE)
+      delete res.locals.sessionTimeout // nothing left to warn about
+      res.render('answers-deleted', {
+        title: timedOut ? 'For your security, we deleted your answers' : 'Your answers have been deleted',
+        timedOut,
+      })
+    })
+  })
+
+  // A GOV.UK service lists every cookie it sets, essential ones included.
+  app.get('/cookies', (_req, res) => {
+    res.render('cookies', { title: 'Cookies', cookieName: SESSION_COOKIE })
   })
 
   // Every GOV.UK service must publish an accessibility statement — so the demo carries one too.

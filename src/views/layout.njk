@@ -40,6 +40,16 @@
       line-height: 1;
       text-decoration: none;
     }
+    /* The timeout warning dialog: GOV.UK colours and spacing on the native <dialog>. */
+    .app-timeout-dialog {
+      max-width: 500px;
+      padding: 30px;
+      border: 5px solid #0b0c0c;
+      color: #0b0c0c;
+    }
+    .app-timeout-dialog::backdrop { background: rgba(11, 12, 12, 0.8); }
+    .app-timeout-dialog .govuk-button-group { margin-bottom: 0; }
+    .app-timeout-dialog .govuk-button { margin-bottom: 0; }
     .app-wordmark:hover { text-decoration: underline; text-decoration-thickness: 3px; }
     .app-wordmark:focus {
       color: #0b0c0c;
@@ -79,6 +89,9 @@
               <a class="govuk-footer__link" href="/accessibility">Accessibility statement</a>
             </li>
             <li class="govuk-footer__inline-list-item">
+              <a class="govuk-footer__link" href="/cookies">Cookies</a>
+            </li>
+            <li class="govuk-footer__inline-list-item">
               <a class="govuk-footer__link" href="https://github.com/raby/ringing">Source code</a>
             </li>
             <li class="govuk-footer__inline-list-item">
@@ -100,6 +113,30 @@
 {% endblock %}
 
 {% block bodyEnd %}
+  {% if sessionTimeout %}
+    {#
+      The GOV.UK timeout warning. A closed <dialog> is not rendered, so without JavaScript nothing
+      shows and the session simply expires; with it, timeout-warning.js opens the dialog as a modal
+      (focus moves in and is held there; Escape means "continue"), counts down, and either keeps the
+      session alive or moves on to the deleted-answers page.
+    #}
+    <dialog class="app-timeout-dialog" id="timeout-warning"
+      aria-labelledby="timeout-warning-heading" aria-describedby="timeout-warning-message"
+      data-idle-seconds="{{ sessionTimeout.idleSeconds }}"
+      data-warning-seconds="{{ sessionTimeout.warningSeconds }}">
+      <h2 class="govuk-heading-m" id="timeout-warning-heading">Your answers will be deleted soon</h2>
+      <p class="govuk-body" id="timeout-warning-message">
+        For your security, we will delete your answers in
+        <span class="app-timeout-dialog__countdown" data-timeout-countdown aria-hidden="true"></span><span class="govuk-visually-hidden" data-timeout-countdown-text></span>.
+      </p>
+      <div class="govuk-visually-hidden" aria-live="polite" data-timeout-announce></div>
+      <div class="govuk-button-group">
+        <button type="button" class="govuk-button" data-module="govuk-button" data-timeout-continue>Continue application</button>
+        <a class="govuk-link" href="/answers-deleted">Delete your answers</a>
+      </div>
+    </dialog>
+    <script type="module" src="/assets/timeout-warning.js"></script>
+  {% endif %}
   <script type="module" src="/govuk/govuk-frontend.min.js"></script>
   <script type="module">
     import { initAll } from '/govuk/govuk-frontend.min.js'

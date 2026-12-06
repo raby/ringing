@@ -2,9 +2,10 @@
 // pulls in; this file only owns the port.
 
 import { createApp } from './app.js'
+import { timeoutFromEnv } from './timeout.js'
 
 const port = Number(process.env.PORT ?? 3000)
 
-createApp().listen(port, () => {
+createApp({ timeout: timeoutFromEnv(process.env) }).listen(port, () => {
   console.log(`ringing listening on http://localhost:${port}`)
 })

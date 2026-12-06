@@ -33,6 +33,7 @@ const PAGES: readonly PageSpec[] = [
   { name: 'check-answers', url: '/check-answers', next: 'confirmation.html' },
   { name: 'confirmation', url: '/confirmation' },
   { name: 'accessibility', url: '/accessibility' },
+  { name: 'cookies', url: '/cookies' },
 ]
 
 // Route path -> static file. Quote-bounded when applied, so "/species" never matches inside
@@ -49,6 +50,7 @@ const HREF_MAP: ReadonlyArray<readonly [string, string]> = [
   ['/check-answers', 'check-answers.html'],
   ['/confirmation', 'confirmation.html'],
   ['/accessibility', 'accessibility.html'],
+  ['/cookies', 'cookies.html'],
 ]
 
 function rewrite(html: string, next: string | undefined): string {
@@ -70,7 +72,8 @@ function rewrite(html: string, next: string | undefined): string {
 }
 
 async function main(): Promise<void> {
-  const app = createApp()
+  // No timeout warning: a static page has no session to keep alive or delete.
+  const app = createApp({ timeoutWarning: false })
   const server = app.listen(0)
   await new Promise<void>((resolve) => server.once('listening', resolve))
   const { port } = server.address() as AddressInfo

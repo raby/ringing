@@ -7,10 +7,22 @@ import path from 'node:path'
 import express, { type Express } from 'express'
 import session from 'express-session'
 import nunjucks from 'nunjucks'
-import './session.js'
+import { SESSION_COOKIE } from './session.js'
 import { registerRoutes } from './routes.js'
+import { DEFAULT_TIMEOUT, type TimeoutSettings, describeDuration, validTimeout } from './timeout.js'
 
-export function createApp(): Express {
+export { SESSION_COOKIE }
+
+export interface AppOptions {
+  /** The idle limit and when to warn (default: 20 minutes, warning 2 minutes before). */
+  readonly timeout?: TimeoutSettings
+  /** Render the timeout warning dialog on in-progress pages (default true; the static export turns it off). */
+  readonly timeoutWarning?: boolean
+}
+
+export function createApp(options: AppOptions = {}): Express {
+  const timeout = validTimeout(options.timeout ?? DEFAULT_TIMEOUT)
+  const timeoutWarning = options.timeoutWarning ?? true
   const app = express()
   const require = createRequire(import.meta.url)
   const govukDist = path.join(path.dirname(require.resolve('govuk-frontend/package.json')), 'dist')
@@ -29,6 +41,8 @@ export function createApp(): Express {
     errors.map((e) => ({ text: e.message, href: e.href })),
   )
   app.set('view engine', 'njk')
+  // Every page can state the idle limit (the start page, the cookies page, the deleted-answers page).
+  env.addGlobal('idleLimit', describeDuration(timeout.idleSeconds))
 
   // Our own neutral favicon first (the Design System's icons are the GOV.UK crown, which this demo
   // must not wear), then fonts at /assets (the template's default assetPath); the compiled CSS and JS
@@ -43,12 +57,18 @@ export function createApp(): Express {
       // A real deployment sets SESSION_SECRET and swaps the in-memory store (which leaks and is
       // single-process) for a shared one such as connect-redis.
       secret: process.env.SESSION_SECRET ?? 'ringing-dev-secret-change-me',
+      name: SESSION_COOKIE,
       resave: false,
+      // No cookie until there is something to keep: browsing the start, cookies or accessibility
+      // pages sets nothing at all.
       saveUninitialized: false,
-      cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 },
+      // An idle timeout, not a fixed lifetime: every request pushes the expiry out again, so the
+      // limit is measured from the last thing the user did.
+      rolling: true,
+      cookie: { httpOnly: true, sameSite: 'lax', maxAge: timeout.idleSeconds * 1000 },
     }),
   )
 
-  registerRoutes(app)
+  registerRoutes(app, { timeout, timeoutWarning })
   return app
 }

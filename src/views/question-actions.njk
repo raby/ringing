@@ -1,0 +1,16 @@
+{#
+  The buttons under every question: Continue, and (unless the app is built without it, as for the
+  static walkthrough) the secondary "Save and come back later", the GOV.UK Design System's wording.
+  Both submit the form; the save button sends action=save, so the answer on this page is kept when it
+  is valid and dropped when it is not, and saving never blocks on an error. Continue comes first, so
+  pressing Enter in a field continues rather than saves.
+#}
+{% macro questionActions() %}
+  {% from "govuk/components/button/macro.njk" import govukButton %}
+  <div class="govuk-button-group">
+    {{ govukButton({ text: "Continue" }) }}
+    {% if saveForLater %}
+      {{ govukButton({ text: "Save and come back later", classes: "govuk-button--secondary", name: "action", value: "save" }) }}
+    {% endif %}
+  </div>
+{% endmacro %}

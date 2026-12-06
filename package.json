@@ -1,6 +1,6 @@
 {
   "name": "ringing",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A GOV.UK transactional service, built to the GDS way — one-thing-per-page, server-rendered, progressive enhancement, WCAG 2.1 AA.",
   "type": "module",

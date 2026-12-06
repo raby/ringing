@@ -9,6 +9,7 @@ import session from 'express-session'
 import nunjucks from 'nunjucks'
 import { SESSION_COOKIE } from './session.js'
 import { registerRoutes } from './routes.js'
+import { SavedApplications } from './saved.js'
 import { DEFAULT_TIMEOUT, type TimeoutSettings, describeDuration, validTimeout } from './timeout.js'
 
 export { SESSION_COOKIE }
@@ -18,6 +19,10 @@ export interface AppOptions {
   readonly timeout?: TimeoutSettings
   /** Render the timeout warning dialog on in-progress pages (default true; the static export turns it off). */
   readonly timeoutWarning?: boolean
+  /** Offer "Save and come back later" on question pages (default true; the static export turns it off). */
+  readonly saveForLater?: boolean
+  /** Where saved applications live (default: a fresh in-memory store). */
+  readonly savedApplications?: SavedApplications
 }
 
 export function createApp(options: AppOptions = {}): Express {
@@ -43,6 +48,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.set('view engine', 'njk')
   // Every page can state the idle limit (the start page, the cookies page, the deleted-answers page).
   env.addGlobal('idleLimit', describeDuration(timeout.idleSeconds))
+  env.addGlobal('saveForLater', options.saveForLater ?? true)
 
   // Our own neutral favicon first (the Design System's icons are the GOV.UK crown, which this demo
   // must not wear), then fonts at /assets (the template's default assetPath); the compiled CSS and JS
@@ -69,6 +75,6 @@ export function createApp(options: AppOptions = {}): Express {
     }),
   )
 
-  registerRoutes(app, { timeout, timeoutWarning })
+  registerRoutes(app, { timeout, timeoutWarning, saved: options.savedApplications ?? new SavedApplications() })
   return app
 }

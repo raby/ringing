@@ -12,5 +12,7 @@ declare module 'express-session' {
   interface SessionData {
     application?: ApplicationDraft
     submission?: SubmittedApplication
+    /** The return link just created by "Save and come back later", shown once on /saved. */
+    savedLink?: { token: string; expiresAt: number }
   }
 }

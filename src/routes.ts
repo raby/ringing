@@ -25,6 +25,7 @@ import {
   speciesLabel,
 } from './journey.js'
 import { generateReference } from './reference.js'
+import { SECURITY_QUESTIONS, type SavedApplications, questionText } from './saved.js'
 import { SESSION_COOKIE } from './session.js'
 import type { TimeoutSettings } from './timeout.js'
 import {
@@ -77,10 +78,25 @@ function destinationAfter(stepId: string, returnTo: string): string {
 export interface RouteOptions {
   readonly timeout: TimeoutSettings
   readonly timeoutWarning: boolean
+  readonly saved: SavedApplications
+}
+
+/** The "Save and come back later" button sends action=save alongside the page's answer. */
+function wantsSave(req: Request): boolean {
+  return readString(req.body, 'action') === 'save'
+}
+
+function hasAnswers(draft: ApplicationDraft): boolean {
+  return Object.keys(draft).length > 0
+}
+
+/** "3 January 2027": the date a return link stops working. */
+function longDate(epochMs: number): string {
+  return new Date(epochMs).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' })
 }
 
 export function registerRoutes(app: Express, options: RouteOptions): void {
-  const { timeout, timeoutWarning } = options
+  const { timeout, timeoutWarning, saved } = options
 
   // The timeout warning belongs only where there are answers to lose: an application in progress.
   // The layout renders the (closed) dialog and its script from this; without JavaScript the dialog
@@ -111,6 +127,11 @@ export function registerRoutes(app: Express, options: RouteOptions): void {
     const returnTo = returnToOf(req.body, 'returnTo')
     const raw = readString(req.body, 'applicant-name')
     const { value, errors } = validateName(raw)
+    if (wantsSave(req)) {
+      if (!errors.length && value !== undefined) req.session.application = { ...draftOf(req), applicantName: value }
+      res.redirect(303, '/save')
+      return
+    }
     if (errors.length || value === undefined) {
       res.status(400).render('applicant-name', {
         title: stepTitle('applicant-name'),
@@ -146,6 +167,11 @@ export function registerRoutes(app: Express, options: RouteOptions): void {
     const choice = readString(req.body, 'species')
     const other = readString(req.body, 'other-species')
     const { value, errors } = validateSpecies(choice, other)
+    if (wantsSave(req)) {
+      if (!errors.length && value !== undefined) req.session.application = withSpecies(draftOf(req), value)
+      res.redirect(303, '/save')
+      return
+    }
     if (errors.length || value === undefined) {
       res.status(400).render('species', {
         title: stepTitle('species'),
@@ -160,10 +186,7 @@ export function registerRoutes(app: Express, options: RouteOptions): void {
       })
       return
     }
-    const application: ApplicationDraft = { ...draftOf(req), speciesId: value.speciesId }
-    if (value.otherSpecies !== undefined) application.otherSpecies = value.otherSpecies
-    else delete application.otherSpecies
-    req.session.application = application
+    req.session.application = withSpecies(draftOf(req), value)
     res.redirect(303, destinationAfter('species', returnTo))
   })
 
@@ -183,6 +206,11 @@ export function registerRoutes(app: Express, options: RouteOptions): void {
     const returnTo = returnToOf(req.body, 'returnTo')
     const choice = readString(req.body, 'reserve')
     const { value, errors } = validateReserve(choice)
+    if (wantsSave(req)) {
+      if (!errors.length && value !== undefined) req.session.application = { ...draftOf(req), reserveId: value }
+      res.redirect(303, '/save')
+      return
+    }
     if (errors.length || value === undefined) {
       res.status(400).render('reserve', {
         title: stepTitle('reserve'),
@@ -222,6 +250,11 @@ export function registerRoutes(app: Express, options: RouteOptions): void {
       year: readString(req.body, 'start-date-year'),
     }
     const { value, errors, erroredParts } = validateStartDate(raw, new Date())
+    if (wantsSave(req)) {
+      if (!errors.length && value !== undefined) req.session.application = { ...draftOf(req), startDate: value }
+      res.redirect(303, '/save')
+      return
+    }
     if (errors.length || value === undefined) {
       res.status(400).render('start-date', {
         title: stepTitle('start-date'),
@@ -280,6 +313,119 @@ export function registerRoutes(app: Express, options: RouteOptions): void {
       return
     }
     res.render('confirmation', { title: 'Application submitted', reference: submission.reference })
+  })
+
+  // Save and come back later: pick a security question, get a return link (see saved.ts).
+  const keepFor = '28 days'
+  const renderSave = (res: Response, status: number, extra: Record<string, unknown> = {}): void => {
+    res.status(status).render('save', {
+      title: 'Save your answers and come back later',
+      questions: SECURITY_QUESTIONS,
+      keepFor,
+      ...extra,
+    })
+  }
+
+  app.get('/save', (req, res) => {
+    const draft = draftOf(req)
+    if (!hasAnswers(draft)) {
+      res.redirect(303, firstIncompletePath(draft)) // nothing to save yet
+      return
+    }
+    renderSave(res, 200, { backPath: firstIncompletePath(draft) }) // back to where they were
+  })
+
+  app.post('/save', (req, res) => {
+    const draft = draftOf(req)
+    if (!hasAnswers(draft)) {
+      res.redirect(303, firstIncompletePath(draft))
+      return
+    }
+    const question = readString(req.body, 'question') ?? ''
+    const answer = readString(req.body, 'answer') ?? ''
+    const errors: FieldError[] = []
+    if (!questionText(question)) {
+      errors.push({ field: 'question', href: `#question`, message: 'Select a security question' })
+    }
+    const trimmed = answer.trim()
+    if (trimmed === '') {
+      errors.push({ field: 'answer', href: '#answer', message: 'Enter an answer to the security question' })
+    } else if (trimmed.length > 60) {
+      errors.push({ field: 'answer', href: '#answer', message: 'Answer must be 60 characters or fewer' })
+    }
+    if (errors.length) {
+      renderSave(res, 400, { errors, errorMap: toErrorMap(errors), selected: question, answer, backPath: firstIncompletePath(draft) })
+      return
+    }
+    const { token, expiresAt } = saved.save(draft, question, answer)
+    delete req.session.application
+    req.session.savedLink = { token, expiresAt }
+    res.redirect(303, '/saved')
+  })
+
+  app.get('/saved', (req, res) => {
+    const link = req.session.savedLink
+    if (!link) {
+      res.redirect(303, '/')
+      return
+    }
+    res.render('saved', {
+      title: 'Your answers have been saved',
+      returnUrl: `${req.protocol}://${req.get('host') ?? 'localhost'}/return/${link.token}`,
+      expires: longDate(link.expiresAt),
+    })
+  })
+
+  const returnGone = (res: Response): void => {
+    res.status(404).render('return-gone', { title: 'This link does not work' })
+  }
+
+  app.get('/return/:token', (req, res) => {
+    const questionId = saved.questionFor(req.params.token)
+    const question = questionId && questionText(questionId)
+    if (!question) {
+      returnGone(res)
+      return
+    }
+    res.render('return', { title: question, question })
+  })
+
+  app.post('/return/:token', (req, res, next) => {
+    const token = req.params.token
+    const questionId = saved.questionFor(token)
+    const question = questionId && questionText(questionId)
+    if (!question) {
+      returnGone(res)
+      return
+    }
+    const answer = readString(req.body, 'answer') ?? ''
+    if (answer.trim() === '') {
+      const errors: FieldError[] = [{ field: 'answer', href: '#answer', message: 'Enter the answer to your security question' }]
+      res.status(400).render('return', { title: question, question, errors, errorMap: toErrorMap(errors) })
+      return
+    }
+    const result = saved.resume(token, answer)
+    if (!result.ok) {
+      if (result.reason === 'gone') {
+        returnGone(res)
+        return
+      }
+      const tries = result.attemptsLeft === 1 ? '1 more try' : `${String(result.attemptsLeft)} more tries`
+      const errors: FieldError[] = [
+        { field: 'answer', href: '#answer', message: `The answer does not match. You have ${tries} before this link stops working` },
+      ]
+      res.status(400).render('return', { title: question, question, errors, errorMap: toErrorMap(errors) })
+      return
+    }
+    // A fresh session for the restored answers, so a session id seen before the return is worthless.
+    req.session.regenerate((err) => {
+      if (err) {
+        next(err)
+        return
+      }
+      req.session.application = result.draft
+      res.redirect(303, firstIncompletePath(result.draft))
+    })
   })
 
   // The warning dialog's "Continue application" button. Any request extends the session (the cookie
@@ -354,4 +500,11 @@ function summaryAnswers(draft: ApplicationDraft): SummaryAnswer[] {
       changeHidden: 'start date',
     },
   ]
+}
+
+function withSpecies(draft: ApplicationDraft, value: { speciesId: string; otherSpecies?: string }): ApplicationDraft {
+  const application: ApplicationDraft = { ...draft, speciesId: value.speciesId }
+  if (value.otherSpecies !== undefined) application.otherSpecies = value.otherSpecies
+  else delete application.otherSpecies
+  return application
 }

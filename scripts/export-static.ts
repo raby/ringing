@@ -72,8 +72,9 @@ function rewrite(html: string, next: string | undefined): string {
 }
 
 async function main(): Promise<void> {
-  // No timeout warning: a static page has no session to keep alive or delete.
-  const app = createApp({ timeoutWarning: false })
+  // No timeout warning and no "Save and come back later": a static page has no session to keep alive,
+  // delete or save.
+  const app = createApp({ timeoutWarning: false, saveForLater: false })
   const server = app.listen(0)
   await new Promise<void>((resolve) => server.once('listening', resolve))
   const { port } = server.address() as AddressInfo

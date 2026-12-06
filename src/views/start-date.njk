@@ -1,6 +1,6 @@
 {% extends "layout.njk" %}
+{% from "question-actions.njk" import questionActions with context %}
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
-{% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/date-input/macro.njk" import govukDateInput %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 
@@ -43,7 +43,7 @@
       }) }}
 
       <input type="hidden" name="returnTo" value="{{ returnTo }}">
-      {{ govukButton({ text: "Continue" }) }}
+      {{ questionActions() }}
     </form>
   </div>
 </div>

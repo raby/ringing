@@ -1,0 +1,55 @@
+{% extends "layout.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+
+{% block backLink %}{{ govukBackLink({ text: "Back", href: backPath }) }}{% endblock %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: "There is a problem", errorList: errors | errorSummary }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ title }}</h1>
+    <p class="govuk-body">
+      We will give you a link to come back to your application. You can use it for {{ keepFor }}.
+    </p>
+    <p class="govuk-body">
+      To keep your answers safe, you will also need to answer a security question when you come back.
+      Choose one you will remember the answer to.
+    </p>
+
+    <form method="post" novalidate>
+      {% set items = [] %}
+      {% for q in questions %}
+        {% set items = (items.push({ value: q.id, text: q.text, checked: q.id == selected }), items) %}
+      {% endfor %}
+      {{ govukRadios({
+        name: "question",
+        idPrefix: "question",
+        fieldset: { legend: { text: "Security question", classes: "govuk-fieldset__legend--m" } },
+        items: items,
+        errorMessage: { text: errorMap["question"] } if errorMap["question"]
+      }) }}
+
+      {{ govukInput({
+        id: "answer",
+        name: "answer",
+        value: answer,
+        autocomplete: "off",
+        spellcheck: false,
+        classes: "govuk-!-width-two-thirds",
+        label: { text: "Your answer", classes: "govuk-label--m" },
+        hint: { text: "Capital letters and extra spaces do not matter." },
+        errorMessage: { text: errorMap["answer"] } if errorMap["answer"]
+      }) }}
+
+      {{ govukButton({ text: "Save my answers" }) }}
+    </form>
+  </div>
+</div>
+{% endblock %}
